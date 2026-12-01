@@ -71,6 +71,13 @@ type ServiceAccountData struct {
 }
 
 func generateAgentConfig(agentName string, roleArn string, eks bool, assumeMethod string, accessKey string, secretAccessKey string, serverAddress string) (string, error) {
+	if !validAgentName.MatchString(agentName) {
+		return "", fmt.Errorf("agent name %q may only contain letters, digits, '-' and '_'", agentName)
+	}
+	// The name is also the file name of the agent's cert and key, so it
+	// must stay a single path segment under certs/.
+	certBase := filepath.Join("certs", filepath.Base(agentName))
+
 	caCert, caKey, err := ca.LoadOrCreateCA()
 	if err != nil {
 		return "", fmt.Errorf("error loading/creating CA: %v", err)
@@ -115,8 +122,8 @@ func generateAgentConfig(agentName string, roleArn string, eks bool, assumeMetho
 	agentKeyPEM := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: agentKeyBytes})
 	caCertPem := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caCert.Raw})
 
-	utils.MustWriteFile("certs/"+agentName+".crt", []byte(agentCertPEM), 0644)
-	utils.MustWriteFile("certs/"+agentName+".key", []byte(agentKeyPEM), 0600)
+	utils.MustWriteFile(certBase+".crt", []byte(agentCertPEM), 0644)
+	utils.MustWriteFile(certBase+".key", []byte(agentKeyPEM), 0600)
 
 	log.Debug().Msgf("Certificate and key for agent %s dumped to file", agentName)
 
@@ -290,6 +297,10 @@ func CreateAgentHandler(c *gin.Context) {
 		http.Error(w, "Agent name is required", http.StatusBadRequest)
 		return
 	}
+	if !validAgentName.MatchString(requestData.Name) {
+		http.Error(w, "Agent name may only contain letters, digits, '-' and '_'", http.StatusBadRequest)
+		return
+	}
 
 	// A remote agent has no way to reach the CSOC server unless the address is
 	// supplied explicitly -- the in-cluster default would resolve to localhost
@@ -323,6 +334,10 @@ func CreateLocalAgentHandler(c *gin.Context) {
 
 	if requestData.Name == "" {
 		requestData.Name = "local-agent"
+	}
+	if !validAgentName.MatchString(requestData.Name) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "agent name may only contain letters, digits, '-' and '_'"})
+		return
 	}
 
 	serverAddress := detectLocalServerAddress()

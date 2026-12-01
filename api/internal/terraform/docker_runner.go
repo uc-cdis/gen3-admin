@@ -139,7 +139,10 @@ func moduleSources() map[string]string {
 // credentials were supplied. It returns the credentials file path so the
 // caller can remove it once the run finishes.
 func prepareRunFiles(req *TerraformRequest, executionID string) (credsPath string, err error) {
-	varsDir := req.WorkDir + "-vars"
+	varsDir, err := confinedVarsDir(req.WorkDir)
+	if err != nil {
+		return "", err
+	}
 	overridePath := filepath.Join(varsDir, backendOverrideName)
 	if req.StateBucket != "" {
 		if err := os.WriteFile(overridePath, []byte(backendOverride), 0o640); err != nil {
@@ -168,6 +171,23 @@ func prepareRunFiles(req *TerraformRequest, executionID string) (credsPath strin
 		return "", fmt.Errorf("write credentials: %w", err)
 	}
 	return credsPath, nil
+}
+
+// confinedVarsDir returns the vars dir for a work dir that resolveWorkDir
+// already confined to terraformRoot(). It rebuilds the path from the root and
+// the last segment rather than trusting the request field, so a WorkDir that
+// skipped resolveWorkDir cannot point the writes anywhere else.
+func confinedVarsDir(workDir string) (string, error) {
+	root := filepath.Clean(terraformRoot())
+	workDir = filepath.Clean(workDir)
+	if workDir == root {
+		return root + "-vars", nil
+	}
+	name := filepath.Base(workDir)
+	if filepath.Dir(workDir) != root || !validWorkDirName.MatchString(name) {
+		return "", fmt.Errorf("work dir %q is outside %s", workDir, root)
+	}
+	return filepath.Join(root, name) + "-vars", nil
 }
 
 // singleLine keeps a credential value from adding lines to the ini file.

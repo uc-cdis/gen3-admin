@@ -271,8 +271,10 @@ func TestExplicitProfileBeatsServerProfile(t *testing.T) {
 }
 
 func TestPrepareRunFilesWritesBackendOverrideAndCreds(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("TERRAFORM_WORK_ROOT", root)
 	req := validReq()
-	req.WorkDir = filepath.Join(t.TempDir(), "csoc-dev")
+	req.WorkDir = filepath.Join(root, "csoc-dev")
 	if err := os.MkdirAll(req.WorkDir+"-vars", 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -362,5 +364,17 @@ func TestClientCannotSupplyAModuleURL(t *testing.T) {
 	_ = json.Unmarshal([]byte(`{"from_module":"git::https://evil.example/tf"}`), &req)
 	if req.FromModule != "" {
 		t.Errorf("FromModule = %q, want it settable only by the server", req.FromModule)
+	}
+}
+
+func TestPrepareRunFilesRefusesWorkDirOutsideRoot(t *testing.T) {
+	t.Setenv("TERRAFORM_WORK_ROOT", t.TempDir())
+	for _, dir := range []string{"/etc/cron.d", filepath.Join(t.TempDir(), "csoc-dev")} {
+		req := validReq()
+		req.WorkDir = dir
+		req.StateBucket = "bucket"
+		if _, err := prepareRunFiles(req, "exec1234"); err == nil {
+			t.Errorf("prepareRunFiles(%q) succeeded, want an error", dir)
+		}
 	}
 }

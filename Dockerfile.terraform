@@ -6,7 +6,7 @@
 # Terraform sources are not baked in. The runner fetches them with
 # `terraform init -from-module=...` and bind-mounts the work dir, so a copy
 # here would be shadowed by the mount anyway.
-FROM hashicorp/terraform:1.9.5
+FROM hashicorp/terraform:1.17.2
 
 # helm and kubectl are here so a single container can carry the run past
 # `apply` into installing CSOC onto the cluster it just created. git is needed
