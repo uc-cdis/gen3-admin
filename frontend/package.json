@@ -37,7 +37,7 @@
     "keycloak-js": "^26.2.0",
     "mantine-datatable": "^9.4.0",
     "monaco-editor": "^0.52.0",
-    "next": "^16.3.5",
+    "next": "^16.4.6",
     "next-auth": "^4.24.15",
     "posthog-js": "^1.140.1",
     "prop-types": "^15.8.1",
@@ -76,7 +76,15 @@
   "overrides": {
     "postcss": "^8.5.23",
     "nanoid": "^3.3.17",
-    "ws": "^7.5.11"
+    "ws": "^7.5.14",
+    "sharp": "^0.35.6",
+    "handlebars": "^4.7.10",
+    "parse5": "^8.1.1",
+    "cross-spawn": "^7.1.1",
+    "fast-uri": "^3.1.9",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "sirv": "^3.0.2"
   },
   "packageManager": "npm@11.11.1"
 }
